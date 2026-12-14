@@ -11,13 +11,15 @@ Both videos below were made by the plugin on the same topic: *Venus: a day longe
 | Flat motion graphics. No install step; renders in minutes. | Three.js motion graphics with depth, lighting and bloom. |
 
 <table><tr>
-<td><video src="https://github.com/user-attachments/assets/13d222ae-6911-476c-9d41-daef2b805f71" controls muted width="300"></video></td>
-<td><video src="https://github.com/user-attachments/assets/818d74b2-1cda-4ede-949a-bd33d10dfee4" controls muted width="300"></video></td>
+<td><video src="https://github.com/user-attachments/assets/466e7a8e-13af-412e-8896-55107a134e2d" controls muted width="300"></video></td>
+<td><video src="https://github.com/user-attachments/assets/5c1dd133-db0e-4d3d-b071-9016d67fdbde" controls muted width="300"></video></td>
 </tr></table>
 
 ## Install
 
 In Claude Code:
+
+
 
 ```
 /plugin marketplace add faith-ai-solns/shorts-master
