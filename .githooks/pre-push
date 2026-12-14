@@ -1,0 +1,10 @@
+#!/bin/sh
+# Abort any push that updates main. Enable with: git config core.hooksPath .githooks
+# stdin lines: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _ _ remote_ref _; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: pushing to main is blocked. Push a branch and open a PR." >&2
+    exit 1
+  fi
+done
+exit 0

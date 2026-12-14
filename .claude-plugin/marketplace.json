@@ -1,0 +1,12 @@
+{
+  "name": "shorts-master",
+  "description": "Animated explainer shorts on autopilot",
+  "owner": { "name": "Shri" },
+  "plugins": [
+    {
+      "name": "shorts-master",
+      "source": "./plugins/shorts-master",
+      "description": "Daily animated shorts on autopilot: set up, edit and review a pipeline that makes 2D or 3D explainer shorts with narration (Sarvam, ElevenLabs or Kokoro) and posts them to Instagram, YouTube and X through Composio."
+    }
+  ]
+}

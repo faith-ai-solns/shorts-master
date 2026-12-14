@@ -1,0 +1,75 @@
+---
+name: setup
+description: Set up an automated animated-shorts channel: asks for the niche, voice (Sarvam, ElevenLabs or Kokoro), script language, platforms and posting time, creates a video tracker Sheet, connects Instagram, YouTube and X through Composio, and creates the daily scheduled task that makes and posts one short. Use for "set up shorts master", "automate my reels", "daily video posting for my channel", or /shorts-master:setup.
+---
+
+# Set up Shorts Master
+
+Builds one pipeline: a tracker Sheet, social logins in Composio, and a scheduled task that runs the `daily` skill of this plugin. Run the steps in order. Ask only what the user has not already said. Never print, echo or store an API key value anywhere: not in chat, the Sheet, the task prompt or a file you write.
+
+## 1. Ask the choices
+
+Use AskUserQuestion (one call, up to 4 questions; a second call for the rest):
+
+1. **Niche**: the channel's subject, e.g. DSA / System Design, personal finance, space facts. Free text.
+2. **Voice**: Sarvam (Indian voices, needs a key), ElevenLabs (needs a key), or Kokoro (free, runs inside the scheduled task, no key). Offer Kokoro as the no-setup option.
+3. **Narration language**: options Hinglish (Hindi + English mix), Hindi, English; any other language as free text. Record its BCP-47 code (Hinglish and Hindi = `hi-IN`, English = `en-IN` or `en-US`, Tamil = `ta-IN`…).
+4. **On-screen text language**: English (default) or the same as the narration.
+5. **Tone**: casual, energetic, calm or formal.
+6. **Platforms** (multi-select): Instagram, YouTube, X.
+7. **Schedule**: days and local time (default daily). Get the user's time zone from the conversation; ask if unknown.
+8. **Animation style**: before asking, scan this session's skill list for skills that make videos or animations (descriptions mentioning video, animation, motion, Remotion, Manim, Three.js, GSAP, Lottie…). Offer:
+   - **3D motion graphics**: this plugin's `shorts-master:video-3d` (default).
+   - **2D flat animation**: this plugin's `shorts-master:video-2d`. Lighter: no Three.js, faster renders.
+   - **A specific installed skill**: list the other video skills found by name (e.g. `remotion:remotion-create`, `manim-skill:manim-skill`), up to the option limit; the user can type any other skill name.
+   Record the exact skill name, as listed in the session (with its plugin prefix). If the user names a skill that isn't listed, say so and ask again.
+
+Ask in two AskUserQuestion calls of up to 4 questions each.
+
+Check the language against the voice before going on, and ask again if they don't fit:
+- Sarvam: Indian languages and Indian English only (`hi-IN`, `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`, `en-IN`).
+- Kokoro: English, Hindi, Spanish, French, Italian, Japanese, Portuguese and Mandarin only. No other Indian language.
+- ElevenLabs: most major languages.
+
+## 2. Voice key (Sarvam and ElevenLabs only)
+
+Scheduled runs happen in the cloud, so the key lives in an env file in a folder on the user's computer, and each run needs that computer on with the Claude desktop app open. Say this in one line.
+
+1. Ask which folder holds (or should hold) the env file. Call `get_device_info`, then `device_request_folder_access` for that folder if it is not connected.
+2. Look for a `.env` (or the file the user names) with `device_list_dir`. Stage it with `device_stage_files` and check, without printing values, that it has `SARVAM_API_KEY` (extra keys may be `SARVAM_API_KEY_2`, `_3`…) or `ELEVENLABS_API_KEY` (plus `ELEVENLABS_VOICE_ID`, or ask for a voice id).
+3. If the key is missing, tell the user the exact line to add themselves (`SARVAM_API_KEY=your-key`) and wait. Never ask them to paste a key into the chat.
+4. Record the file's absolute path on their computer and the folder path for step 5.
+
+For Kokoro, skip this step: no key and no computer needed.
+
+## 3. Tracker Sheet
+
+1. Have Artifact list the types and create from the Sheets type, titled `<Niche> video tracker`. Keep the result's `workbook_node_id`.
+2. Load the Claude Docs connector's `guide` with `topic.sheets` and `topic.sheets-building`, then write, in one update:
+   - Rename `Sheet1` to `Tracker`.
+   - A1: `<Niche> video tracker`.
+   - Row 2 headers: `Sr. No.`, `Title`, `Date`, then one `<Platform> Vid ID` column per chosen platform (`Instagram Vid ID`, `Youtube Vid ID`, `X Post ID`).
+   - Freeze through row 2, and declare the table (columns A to the last header, header row 2).
+3. If the user already has a tracker (a Sheet link), use it instead after reading its headers, and add any missing platform column only with their yes.
+
+## 4. Social logins through Composio
+
+1. Load the Composio tools with ToolSearch. If there are none, run SearchMcpRegistry for "composio" and SuggestConnectors, and wait for the user to connect it.
+2. Call `COMPOSIO_MANAGE_CONNECTIONS` for the toolkits of the chosen platforms: `instagram`, `youtube`, `twitter`. For each one not yet active, give the user its authorization link and ask them to sign in there. Never type their social passwords.
+3. Call `COMPOSIO_WAIT_FOR_CONNECTIONS` (or re-check) until each is active. Instagram posting needs a Business or Creator account linked to a Facebook Page: if the Instagram connection fails for that reason, say so.
+
+## 5. Scheduled task
+
+1. Check `list_triggers` for an existing task with the same niche, so as not to duplicate it. If one exists, ask whether to replace it or add a second channel.
+2. Fill `references/task-prompt.md` with the choices. Leave no `{{…}}` unfilled.
+3. Call `create_trigger`:
+   - `name`: `<Niche> Shorts Daily Poster`
+   - `cron_expression`: the schedule in the user's zone with `CRON_TZ=<zone>`, nudged off :00/:30 as the tool describes.
+   - `prompt`: the filled template.
+   - `requires_local_device`: true, with `folders` = the env file's folder, only for Sarvam or ElevenLabs. Omit both for Kokoro.
+   - `initiation`: `human_request`.
+4. If `create_trigger` is not available, say that scheduling isn't available here and give the filled prompt to paste into a new scheduled task.
+
+## 6. Finish
+
+Reply with: the tracker link, which platforms are connected, the voice, the schedule and its approval setting (from the result's `derived_state.permission_mode`; if runs will ask, say the user can turn on "Automatically approve" in the task's settings). Offer one test run now with `fire_trigger`. Mention that `/shorts-master:edit` changes any setting later and `/shorts-master:review` reports how the posts perform.
