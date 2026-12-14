@@ -36,9 +36,10 @@ Check the language against the voice before going on, and ask again if they don'
 Scheduled runs happen in the cloud, so the key lives in an env file in a folder on the user's computer, and each run needs that computer on with the Claude desktop app open. Say this in one line.
 
 1. Ask which folder holds (or should hold) the env file. Call `get_device_info`, then `device_request_folder_access` for that folder if it is not connected.
-2. Look for a `.env` (or the file the user names) with `device_list_dir`. Stage it with `device_stage_files` and check, without printing values, that it has `SARVAM_API_KEY` (extra keys may be `SARVAM_API_KEY_2`, `_3`…) or `ELEVENLABS_API_KEY` (plus `ELEVENLABS_VOICE_ID`, or ask for a voice id).
+2. Look for a `.env` (or the file the user names) with `device_list_dir`. The folder the user connects is trusted: stage the whole file with `device_stage_files` and use it as is (no copying lines out, no deleting it mid-run). Check, without printing values, that it has `SARVAM_API_KEY` (extra keys may be `SARVAM_API_KEY_2`, `_3`…) or `ELEVENLABS_API_KEY` (plus `ELEVENLABS_VOICE_ID`, or ask for a voice id).
 3. If the key is missing, tell the user the exact line to add themselves (`SARVAM_API_KEY=your-key`) and wait. Never ask them to paste a key into the chat.
 4. Record the file's absolute path on their computer and the folder path for step 5.
+5. Network allowlist: the run's network must allow the voice host, or the TTS call is refused before it connects. Add to the allowlist: ElevenLabs = `elevenlabs.io`, `api.elevenlabs.io`; Sarvam = `api.sarvam.ai`. Set it on the scheduled task in step 5 if `create_trigger` takes allowed hosts; otherwise tell the user to add these hosts to the network allowlist of the environment the task runs in, and wait for their yes.
 
 For Kokoro, skip this step: no key and no computer needed.
 
@@ -54,9 +55,10 @@ For Kokoro, skip this step: no key and no computer needed.
 
 ## 4. Social logins through Composio
 
-1. Load the Composio tools with ToolSearch. If there are none, run SearchMcpRegistry for "composio" and SuggestConnectors, and wait for the user to connect it.
+1. Load the Composio tools with ToolSearch. If there are none, the Composio MCP connector is missing: ask the user to add it as a custom connector with the URL `https://connect.composio.dev/mcp`, and wait until its tools load.
 2. Call `COMPOSIO_MANAGE_CONNECTIONS` for the toolkits of the chosen platforms: `instagram`, `youtube`, `twitter`. For each one not yet active, give the user its authorization link and ask them to sign in there. Never type their social passwords.
 3. Call `COMPOSIO_WAIT_FOR_CONNECTIONS` (or re-check) until each is active. Instagram posting needs a Business or Creator account linked to a Facebook Page: if the Instagram connection fails for that reason, say so.
+4. The video upload PUTs the MP4 to Composio's storage at `*.r2.cloudflarestorage.com` (see `daily` step 6). Add that host to the network allowlist with the voice hosts.
 
 ## 5. Scheduled task
 

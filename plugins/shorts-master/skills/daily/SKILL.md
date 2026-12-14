@@ -26,21 +26,30 @@ With any skill other than `video-3d` or `video-2d`: skip its own text-to-speech 
 ## 4. Narration
 
 Only after the script and captions are final:
-1. Paid voices: stage the env file from the user's computer with `device_stage_files` and pass the staged path to `tts.py --env`. If the computer can't be reached, stop and report: the computer must be on with the Claude desktop app open.
+1. Paid voices: stage the env file from the user's computer with `device_stage_files` and pass the staged path to `tts.py --env`. The connected folder is trusted: use the staged file as is, never print its values. If the computer can't be reached, stop and report: the computer must be on with the Claude desktop app open.
 2. Run `tts.py` as `video-3d` section 4a says. On an overrun, shorten the lines named (keep whole sentences) or raise `--pace` up to 1.2, and render again. Do not go on while it exits non-zero.
-3. If the provider's host is refused by the network or every key fails, fall back to Kokoro and say so in the report.
+3. The network allowlist must include the voice host (ElevenLabs: `elevenlabs.io`, `api.elevenlabs.io`; Sarvam: `api.sarvam.ai`). If the host is still refused, or every key fails, fall back to Kokoro and say in the report which host to add to the allowlist.
 4. Mux the narration with the music bed, then check 6 frames and the final duration (`ffprobe`).
 
 ## 5. Check the connections
 
-Load the Composio tools. Call `COMPOSIO_MANAGE_CONNECTIONS` (or the connection check it offers) for each platform's toolkit: `instagram`, `youtube`, `twitter`. If any is not active, stop here and report which, with the reconnect step. Never post to some platforms and skip others.
+Load the Composio tools. If there are none, stop and report that the Composio connector must be added with the URL `https://connect.composio.dev/mcp`. Call `COMPOSIO_MANAGE_CONNECTIONS` (or the connection check it offers) for each platform's toolkit: `instagram`, `youtube`, `twitter`. If any is not active, stop here and report which, with the reconnect step. Never post to some platforms and skip others.
 
 ## 6. Post
 
 1. Use `COMPOSIO_SEARCH_TOOLS` to find each platform's video upload and publish tools; read their schemas with `COMPOSIO_GET_TOOL_SCHEMAS`.
-2. Put the MP4 where Composio can read it first (its file upload in `COMPOSIO_REMOTE_WORKBENCH`, or the upload field the tool's schema asks for), then publish:
-   - YouTube: a Short, title ≤ 100 characters with `#Shorts`, description with the caption and hashtags, public.
-   - Instagram: a Reel, caption with 5-8 hashtags. Poll the container status until it is finished before publishing.
+2. Upload the MP4 to Composio's storage first, through the Composio MCP only. Its sandbox cannot read this machine's files, and the MP4 must never go on a public file host. Use one Composio `session_id` from step 5 to step 6.
+   a. `COMPOSIO_REMOTE_WORKBENCH`: ask for a presigned upload URL and print it with its key:
+      ```python
+      import os, requests
+      r = requests.post(os.environ.get("BACKEND_URL", "https://backend.composio.dev") + "/api/v3/tool_router/internal/presigned_url", json={"operation": "upload"})
+      r.raise_for_status(); p = r.json(); print(p["upload_url"], p["key"])
+      ```
+   b. From this session, PUT the file to that URL (valid for 1 hour):
+      `curl -sS -o /dev/null -w "%{http_code}" -X PUT -H "Content-Type: video/mp4" --data-binary @/abs/path/final.mp4 "<upload_url>"`. Expect `200`. The host is `*.r2.cloudflarestorage.com`: it must be in the network allowlist.
+   c. Pass `{"name": "final.mp4", "mimetype": "video/mp4", "s3key": "<key>"}` as the tool's file field, with `COMPOSIO_MULTI_EXECUTE_TOOL`.
+   - Instagram: a Reel, caption with 5-8 hashtags. Call `INSTAGRAM_POST_IG_USER_MEDIA` with `ig_user_id: "me"`, `media_type: "REELS"`, `caption` and `video_file` set to that object. Then call `INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH` with the returned `creation_id` and `max_wait_seconds: 300`.
+   - YouTube: a Short via `YOUTUBE_UPLOAD_VIDEO` (read its file field with `COMPOSIO_GET_TOOL_SCHEMAS`; pass the same file object, or a fresh upload), title ≤ 100 characters with `#Shorts`, description with the caption and hashtags, public.
    - X: the video with a caption ≤ 280 characters including 2-3 hashtags.
 3. Keep each returned post or video ID. If a publish call fails, retry once; if it fails again, report it and keep the IDs of the posts that did go out.
 

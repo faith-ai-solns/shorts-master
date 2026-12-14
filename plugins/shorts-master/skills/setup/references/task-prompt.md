@@ -1,6 +1,6 @@
 # Scheduled task prompt template
 
-Fill every `{{…}}` and send the text below the line as the task's prompt. Drop the "Voice key" line for Kokoro. Keep the first line exactly: `edit` finds pipeline tasks by it, and reads the settings back from the `Settings:` list, so keep each setting on its own `- Name: value` line.
+Fill every `{{…}}` and send the text below the line as the task's prompt. Drop the "Voice key" line for Kokoro. `{{voice_hosts}}`: ElevenLabs = `elevenlabs.io, api.elevenlabs.io`; Sarvam = `api.sarvam.ai`. Keep the first line exactly: `edit` finds pipeline tasks by it, and reads the settings back from the `Settings:` list, so keep each setting on its own `- Name: value` line.
 
 ---
 
@@ -13,7 +13,7 @@ Settings:
 - Narration language code: {{bcp47}} (e.g. hi-IN)
 - Animation: {{animation_style}}, made with the {{animation_skill}} skill
 - Voice: {{provider}} ({{voice_name_or_default}})
-- Voice key: env file at {{env_file_absolute_path}} on the connected computer. Stage it with device_stage_files and pass the staged copy to tts.py with --env. Never print key values.
+- Voice key: env file at {{env_file_absolute_path}} on the connected computer (trusted folder). Stage it with device_stage_files and pass the staged copy to tts.py with --env. Never print key values. Network allowlist needs {{voice_hosts}}.
 - Platforms: {{platforms}}
 - Schedule: {{schedule_in_words}} ({{time_zone}})
 - Tracker Sheet: {{tracker_url}} (sheet "Tracker"; columns: {{headers}}). Read and update it with the Claude Docs connector.
@@ -23,5 +23,5 @@ If the daily skill is not available in this session, follow these steps yourself
 2. Make a 30-40 s vertical animated short on it with the {{animation_skill}} skill (or video-3d if it is not available), script in {{language_and_tone}}, captions in {{on_screen_language}}.
 3. Write the narration only after the script is final and checked. Render it with {{provider}} so each line ends before the next caption starts and no sentence is cut.
 4. With Composio, confirm every connection for {{platforms}} is active. If any is not, stop and report; never post partially.
-5. Upload the MP4 through Composio's file handling, then post it to {{platforms}} with a title and a caption with 5-8 relevant hashtags.
+5. Upload the MP4 to Composio's storage through the Composio MCP: get a presigned upload URL and key in `COMPOSIO_REMOTE_WORKBENCH` (POST `/api/v3/tool_router/internal/presigned_url` with `{"operation":"upload"}`), PUT the file there with curl, and pass `{name, mimetype: "video/mp4", s3key: key}` as the tool's file field (`video_file` for Instagram), then post it to {{platforms}} with a title and a caption with 5-8 relevant hashtags.
 6. Add one row to the tracker: next Sr. No., title, today's date, and each platform's post ID.
