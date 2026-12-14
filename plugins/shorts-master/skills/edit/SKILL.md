@@ -16,7 +16,7 @@ Changes an existing pipeline in place. Never creates a second task for the same 
 
 ## 2. Read the current settings
 
-Parse the `Settings:` list of the prompt (`- Name: value` lines): niche, script language and tone, on-screen language, narration language code, animation style and skill, voice, voice key env file, platforms, schedule, tracker Sheet. Take the cron, time zone, enabled state and approval setting from the task itself, not the prompt.
+Parse the `Settings:` list of the prompt (`- Name: value` lines): niche, script language and tone, on-screen language, narration language code, animation style and skill, voice, voice key env file, platforms, extra instructions (missing in older tasks: treat as "None"), schedule, tracker Sheet. Take the cron, time zone, enabled state and approval setting from the task itself, not the prompt.
 
 Show them in one short block. A legacy task: say it uses old skill names and will be upgraded on save (step 5 does this with no further change).
 

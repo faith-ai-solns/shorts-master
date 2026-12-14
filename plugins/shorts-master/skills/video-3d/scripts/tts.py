@@ -1,14 +1,17 @@
-"""Render a timed narration track with Sarvam, ElevenLabs or Kokoro.
+"""Render the narration as ONE continuous take (Sarvam, ElevenLabs or Kokoro), then find where each line starts.
 Usage: python3 tts.py narration.json out.wav --provider sarvam|elevenlabs|kokoro [--env FILE] [--voice NAME] [--pace 1.0]
-narration.json = {"duration": 37, "lang": "hi-IN", "lines": [{"t": 0.4, "text": "..."}, ...]}
-Each line is placed at its start time. Exits 2 if a line overruns the next line's start (or the end) by > 0.15 s.
+narration.json = {"lang": "hi-IN", "start": 0.4, "gap": 0.5, "lines": [{"text": "..."}, ...]}
+  start = silence before the first word (s); gap = pause asked for between lines (s).
+One request voices the whole script, so tone and context carry across lines. Line boundaries come from the
+pauses in that take. Writes out.wav and <out>.timing.json: {"duration", "lines": [{"i", "text", "start", "end"}]}.
+The video's captions, scenes and cues are timed from that file. Exits 3 if the pauses can't be matched to lines.
 Never prints key values.
 """
 import argparse, base64, json, os, subprocess, sys, tempfile, urllib.error, urllib.request, wave
 import numpy as np
 
 SR = 44100
-SLACK = 0.15
+FRAME = 0.01  # 10 ms analysis frames
 
 
 def load_env(path):
@@ -107,6 +110,66 @@ def decode(audio_bytes):
     return np.frombuffer(p.stdout, "<i2").astype(np.float32) / 32768
 
 
+def join(lines, provider, gap):
+    # One script, a clear pause between lines. ElevenLabs takes break tags; the others pause on sentence ends.
+    texts = [l["text"].strip() for l in lines]
+    texts = [t if t[-1:] in ".?!।…" else t + "." for t in texts]
+    if provider == "elevenlabs":
+        return f' <break time="{gap:.1f}s" /> '.join(texts)
+    return "\n\n".join(texts)
+
+
+def silences(x, min_len):
+    # Runs of quiet 10 ms frames (below -40 dB of the take's loud level), as (start, end) seconds.
+    n = int(SR * FRAME); k = len(x) // n
+    rms = np.sqrt((x[:k * n].reshape(k, n) ** 2).mean(1) + 1e-12)
+    quiet = rms < np.percentile(rms, 95) * 0.01
+    runs, i = [], 0
+    while i < k:
+        if quiet[i]:
+            j = i
+            while j < k and quiet[j]:
+                j += 1
+            if (j - i) * FRAME >= min_len:
+                runs.append((i * FRAME, j * FRAME))
+            i = j
+        else:
+            i += 1
+    return runs
+
+
+def align(take, lines):
+    # Pick the N-1 pauses that split the take closest to each line's share of the text (DP over the pauses in order).
+    # Pause length alone isn't enough: some voices pause as long at a comma or sentence end as between lines.
+    dur, n = len(take) / SR, len(lines)
+    pauses = silences(take, 0.12)
+    if len(pauses) < n - 1:
+        return None, f"found {len(pauses)} pauses for {n - 1} line breaks"
+    chars = [max(len(l["text"]), 1) for l in lines]
+    talk = dur - sum(e - s for s, e in pauses)
+    want = [c / sum(chars) * talk for c in chars]          # expected speaking time per line
+    cuts = [(0.0, 0.0)] + pauses + [(dur, dur)]           # line i runs from cuts[j][1] to cuts[k][0]
+    best = {(0, 0): (0.0, [])}
+    for i in range(n):
+        nxt = {}
+        for (_, j), (cost, path) in best.items():
+            for k in range(j + 1, len(cuts)):
+                if (i < n - 1) == (k == len(cuts) - 1):
+                    continue                              # only the last line may end at the end of the take
+                spoken = cuts[k][0] - cuts[j][1] - sum(e - s for s, e in pauses if s >= cuts[j][1] and e <= cuts[k][0])
+                c = cost + ((spoken - want[i]) / want[i]) ** 2 - 0.3 * (cuts[k][1] - cuts[k][0])
+                if (i + 1, k) not in nxt or c < nxt[(i + 1, k)][0]:
+                    nxt[(i + 1, k)] = (c, path + [(cuts[j][1], cuts[k][0])])
+        best = nxt
+    spans = min(best.values())[1]
+    rates = [len(l["text"]) / max(e - s, 0.05) for l, (s, e) in zip(lines, spans)]
+    mid = sorted(rates)[len(rates) // 2]
+    bad = [i for i, r in enumerate(rates) if not 0.5 < r / mid < 2]
+    if bad:
+        return None, f"lines {bad} don't match their audio length"
+    return spans, ""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("narration"); ap.add_argument("out")
@@ -115,29 +178,28 @@ def main():
     a = ap.parse_args()
     n = json.load(open(a.narration, encoding="utf-8"))
     a.lang = n.get("lang", "en-US")
-    env = load_env(a.env)
+    lead, gap = float(n.get("start", 0.4)), float(n.get("gap", 0.5))
+    lines = n["lines"]
     synth = {"sarvam": sarvam, "elevenlabs": elevenlabs, "kokoro": kokoro}[a.provider]
-    lines = sorted(n["lines"], key=lambda l: l["t"])
-    dur = float(n["duration"])
-    track = np.zeros(int(SR * dur), np.float32)
-    over = []
-    for i, line in enumerate(lines):
-        clip = decode(synth(line["text"], a, env))
-        end_slot = lines[i + 1]["t"] if i + 1 < len(lines) else dur
-        length = len(clip) / SR
-        if line["t"] + length > end_slot + SLACK:
-            over.append(f"line {i} at {line['t']}s: {length:.2f}s spoken, {end_slot - line['t']:.2f}s slot")
-        s = int(line["t"] * SR); e = min(len(track), s + len(clip))
-        track[s:e] += clip[:e - s]
-    peak = float(np.abs(track).max()) or 1.0
-    track *= min(1.0, 0.89 / peak)  # about -1 dBFS ceiling
+    take = decode(synth(join(lines, a.provider, gap), a, load_env(a.env)))
+    spans, why = align(take, lines) if len(lines) > 1 else ([(0.0, len(take) / SR)], "")
+    track = np.concatenate([np.zeros(int(SR * lead), np.float32), take])
+    track *= min(1.0, 0.89 / (float(np.abs(track).max()) or 1.0))  # about -1 dBFS ceiling
     pcm = (np.repeat(track[:, None], 2, 1) * 32767).astype("<i2")
     with wave.open(a.out, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
-    print(f"wrote {a.out}: {len(lines)} lines, provider {a.provider}")
-    if over:
-        print("OVERRUN (shorten these lines or raise --pace):\n  " + "\n  ".join(over))
-        sys.exit(2)
+    dur = round(len(track) / SR, 2)
+    print(f"wrote {a.out}: {dur}s, {len(lines)} lines, one take, provider {a.provider}")
+    if not spans:
+        print(f"ALIGN FAILED: {why}. End every line with . ? or !, keep commas out of long pauses, raise \"gap\", and run again.")
+        sys.exit(3)
+    timing = {"duration": dur, "lines": [{"i": i, "text": l["text"], "start": round(lead + s, 2), "end": round(lead + e, 2)}
+                                         for i, (l, (s, e)) in enumerate(zip(lines, spans))]}
+    path = os.path.splitext(a.out)[0] + ".timing.json"
+    json.dump(timing, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for t in timing["lines"]:
+        print(f"  {t['start']:6.2f}-{t['end']:6.2f}  {t['text'][:60]}")
+    print(f"timings: {path}")
 
 
 if __name__ == "__main__":

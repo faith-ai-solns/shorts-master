@@ -11,7 +11,7 @@ Files in this skill (`<skill>` = this skill's folder):
 - `assets/engine.html`: a deterministic Three.js + DOM engine with the look, helpers, camera system, caption system, title and end cards, and a small demo scene to replace.
 - `scripts/render.py`: stills for QA, then parallel segment rendering and concatenation.
 - `scripts/audio.py`: builds a music bed and sound effects from a cue JSON. It needs no samples and no network.
-- `scripts/tts.py`: renders a timed narration with Sarvam, ElevenLabs or Kokoro, and reports lines that overrun their slot.
+- `scripts/tts.py`: voices the whole script in one take with Sarvam, ElevenLabs or Kokoro, and writes when each line starts and ends.
 
 Inputs (from the caller, or ask): **niche** (e.g. "System Design"), **topic**, **script language** (e.g. casual Hinglish; on-screen text stays English unless told otherwise), **voice** (`sarvam`, `elevenlabs`, `kokoro` or none) and, for the paid voices, the **path of the env file** holding the key.
 
@@ -36,7 +36,7 @@ Story arc. Every video follows these beats; adjust the timings to fit:
 Rules:
 - Captions are the script. Keep each caption at 12 words or fewer. Use the top line (y≈230) for the beat and the bottom line (y≈1400-1600) for the punchline.
 - Check every number with arithmetic before it goes on screen, and footnote the assumptions.
-- Write the voiceover script as timed lines (`narration.json`, section 4a) in the requested script language. Each line starts with its caption and must finish before the next line starts: at a normal pace, about 2.3 words per second in English and 2.6 in Hinglish. Never split a sentence across two lines.
+- Write the voiceover script as lines (`narration.json`, section 4a) in the requested script language, one line per caption, each a whole sentence. Budget about 2.3 words per second in English and 2.6 in Hinglish, so the script fits 30-40 s. With a voice, the narration is the clock: render it before any scene work (section 4a), then time the captions, beats and camera to its line timings. The beat times in the table above are a guide, not fixed.
 
 ## 2. Style bible (do not drift)
 
@@ -71,12 +71,14 @@ Give each new event a matching sound cue (blip, whoosh, boom, ding, ticks).
 
 ## 4. Pipeline
 
+0. With a voice: run section 4a now, before any scene work. Its `out/narration.timing.json` sets the times for steps 2-4.
 1. Copy the engine into the project, install three, and serve it. Module imports need HTTP.
    ```
    mkdir proj && cp <skill>/assets/engine.html proj/index.html && cd proj && npm i three@0.170
    python3 -m http.server 8123 &      # keep running
    ```
 2. Replace the DEMO SCENE section, `DUR`, `TITLE`/`END`, `K`, `CAPS`, the title and end card text, and `window.CUES`. Keep the helpers, the look and the UI system.
+   With a voice, take the times from `out/narration.timing.json`: caption *i* shows from line *i*'s `start` to the next line's `start` (the last one to its `end`); put each beat's events and camera keys on the line that speaks it; set `DUR` = `duration` + about 2 s for the end card, within 30-40 s. Never move a line's audio to fit a scene: move the scene.
 3. Render 6-10 stills at the busiest moments, then view them. Fix the framing before any full render:
    `python3 <skill>/scripts/render.py stills http://localhost:8123/index.html out 2 9 13 18 24 30 34 36`
    This also writes `out/cues.json`.
@@ -86,22 +88,25 @@ Give each new event a matching sound cue (blip, whoosh, boom, ding, ticks).
 6. Mux the audio.
    - With narration (section 4a): `ffmpeg -i out/v.mp4 -i out/audio.wav -i out/narration.wav -filter_complex "[1:a]volume=0.35[m];[m][2:a]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k Final.mp4`
    - Without: `ffmpeg -i out/v.mp4 -i out/audio.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest Final.mp4`
-7. Pull 6 frames from the final file and view them. Listen-check by reading `tts.py`'s report: no line may overrun.
+7. Pull 6 frames from the final file and view them, at line starts from the timing file: each frame's caption must be the line being spoken.
 
 ## 4a. Narration
 
-Write `out/narration.json` after the captions are final, never before:
+Write `out/narration.json` once the script is final, before any scene work:
 ```json
-{"duration": 37, "lang": "hi-IN", "lines": [{"t": 0.4, "text": "Riya ka phone hang ho gaya..."}, {"t": 5.2, "text": "..."}]}
+{"lang": "hi-IN", "start": 0.4, "gap": 0.5, "lines": [{"text": "Riya ka phone hang ho gaya."}, {"text": "..."}]}
 ```
-`t` is the start in seconds, aligned to the caption it speaks. `lang` is a BCP-47 code (`hi-IN`, `en-IN`, `en-US`…). For Hinglish, write Hindi words in Latin script for Kokoro and ElevenLabs; for Sarvam, write them in Devanagari, which it pronounces better.
+One line per caption, in order, each a whole sentence ending in `.`, `?` or `!`. `start` is the silence before the first word; `gap` is the pause asked for between lines (raise it to 0.7 if alignment fails). `lang` is a BCP-47 code (`hi-IN`, `en-IN`, `en-US`…). For Hinglish, write Hindi words in Latin script for Kokoro and ElevenLabs; for Sarvam, write them in Devanagari, which it pronounces better.
 
 Render it: `python3 <skill>/scripts/tts.py out/narration.json out/narration.wav --provider sarvam|elevenlabs|kokoro [--env /path/to/.env] [--voice NAME] [--pace 1.05]`
+- The whole script goes to the provider in **one request**, so tone and context carry across lines. Never voice lines one at a time.
+- It writes `out/narration.wav` and `out/narration.timing.json` (`duration`, and each line's `start`/`end` in seconds). It finds the line breaks from the pauses in the take and checks each line's length against its text. Exit 3 means it couldn't match them: end every line with `.`, `?` or `!`, raise `gap`, and run again.
+- If `duration` + 2 s is over 40 s, cut words or raise `--pace` (≤ 1.2) and render again; under 28 s, add a beat. Never cut a sentence in half.
 - Sarvam: key `SARVAM_API_KEY` (extra keys `SARVAM_API_KEY_2`, `_3`… are tried in turn on 401/403/429); voice default `shubh`, model `bulbul:v3`.
-- ElevenLabs: key `ELEVENLABS_API_KEY`; voice id from `--voice` or `ELEVENLABS_VOICE_ID`; model `eleven_multilingual_v2`.
+- ElevenLabs: key `ELEVENLABS_API_KEY`; voice id from `--voice` or `ELEVENLABS_VOICE_ID`; model `eleven_multilingual_v2`. Pauses are sent as `<break>` tags.
 - Kokoro: no key. The first run installs `kokoro-onnx` and downloads the model (~120 MB) from GitHub into `~/.cache/kokoro`. Voices: `hm_omega`/`hm_psi`/`hf_alpha`/`hf_beta` for Hindi, `am_michael`/`af_heart` for English.
 
-The script never prints key values. It exits non-zero if any line overruns its slot by more than 0.15 s and names the lines: shorten those lines, or raise `--pace` (≤ 1.2), and run it again. Never cut a line mid-sentence to make it fit.
+The script never prints key values.
 
 The network allowlist must include the provider's hosts (ElevenLabs: `elevenlabs.io`, `api.elevenlabs.io`; Sarvam: `api.sarvam.ai`). If the host is still refused (a proxy 403), say which host to add and use Kokoro for this video rather than posting a silent one.
 

@@ -15,7 +15,7 @@ Inputs: as `video-3d` (niche, topic, script language, voice, env file path for p
 
 ## 1. Script, story and captions
 
-Follow `<s3d>/SKILL.md` section 1 exactly: the concept choice, the niche chip and end card, the story arc table, caption rules and the timed `narration.json`. Replace "3D object" with a flat shape: a phone is a rounded panel, a user is a dot with a name label, data is a row of boxes.
+Follow `<s3d>/SKILL.md` section 1 exactly: the concept choice, the niche chip and end card, the story arc table, caption rules and `narration.json`. With a voice, render the narration first (`video-3d` section 4a) and time captions, camera and events from `out/narration.timing.json`. Replace "3D object" with a flat shape: a phone is a rounded panel, a user is a dot with a name label, data is a row of boxes.
 
 ## 2. 2D style bible (do not drift)
 
@@ -35,13 +35,14 @@ The pacing rule, easing, caption timing and single event list are those of `vide
 
 ## 4. Pipeline
 
+0. With a voice: run `video-3d` section 4a first; its timing file sets the times for step 2.
 1. Copy and serve (no install needed):
    ```
    mkdir proj && cp <skill>/assets/engine2d.html proj/index.html && cd proj
    python3 -m http.server 8123 &      # keep running
    ```
 2. Replace the DEMO SCENE section, `DUR`, `TITLE`/`END`, `K`, `CAPS`, the card text and `window.CUES`. Keep the helpers, the look and the UI system.
-3. Stills, audio, render, narration, mux and final check: `video-3d` section 4 steps 3-7 and section 4a, with `<s3d>/scripts/` for the scripts. Canvas 2D renders several times faster than the 3D engine, so use `<cpu_count>` workers and expect a few minutes.
+3. Stills, audio, render, mux and final check: `video-3d` section 4 steps 3-7, with the step 2 timing rule, with `<s3d>/scripts/` for the scripts. Canvas 2D renders several times faster than the 3D engine, so use `<cpu_count>` workers and expect a few minutes.
 
 ## 5. Pitfalls (check these in the stills)
 
