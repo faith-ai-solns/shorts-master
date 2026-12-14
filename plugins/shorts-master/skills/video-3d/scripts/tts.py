@@ -175,13 +175,18 @@ def main():
     ap.add_argument("narration"); ap.add_argument("out")
     ap.add_argument("--provider", required=True, choices=["sarvam", "elevenlabs", "kokoro"])
     ap.add_argument("--env"); ap.add_argument("--voice"); ap.add_argument("--pace", type=float, default=1.0)
+    ap.add_argument("--print-text", action="store_true", help="print the one-take script text for a voice connector, then exit")
+    ap.add_argument("--take", help="audio file a voice connector made from --print-text; aligned instead of calling the API")
     a = ap.parse_args()
     n = json.load(open(a.narration, encoding="utf-8"))
     a.lang = n.get("lang", "en-US")
     lead, gap = float(n.get("start", 0.4)), float(n.get("gap", 0.5))
     lines = n["lines"]
     synth = {"sarvam": sarvam, "elevenlabs": elevenlabs, "kokoro": kokoro}[a.provider]
-    take = decode(synth(join(lines, a.provider, gap), a, load_env(a.env)))
+    text = join(lines, a.provider, gap)
+    if a.print_text:
+        print(text); return
+    take = decode(open(a.take, "rb").read() if a.take else synth(text, a, load_env(a.env)))
     spans, why = align(take, lines) if len(lines) > 1 else ([(0.0, len(take) / SR)], "")
     track = np.concatenate([np.zeros(int(SR * lead), np.float32), take])
     track *= min(1.0, 0.89 / (float(np.abs(track).max()) or 1.0))  # about -1 dBFS ceiling

@@ -29,7 +29,7 @@ Then ask only for the new values of the chosen settings, with the same options a
 ## 4. Check each change before saving
 
 Apply the same rules as `setup`; reuse its steps, don't repeat them:
-- **Voice or language**: check the language fits the voice (setup step 1). A switch to Sarvam or ElevenLabs needs the env file check (setup step 2); a switch to Kokoro drops the env file line and the local-device requirement.
+- **Voice or language**: check the language fits the voice (setup step 1). A switch to Sarvam or ElevenLabs needs the voice key check (setup step 2: connector first, env file only if none works); a switch to Kokoro drops the env file line and the local-device requirement.
 - **Platforms added**: connect them through Composio (setup step 4) and wait until each is active. Add the missing `<Platform> Vid ID` column to the tracker with the user's yes. A removed platform keeps its column and its past IDs.
 - **Niche**: ask whether to keep the same tracker (topics from both niches mix in one Title list) or start a new one (setup step 3). Rename the task to `<New niche> Shorts Daily Poster`.
 - **Animation skill**: it must be listed in this session; if not, say so and ask again.

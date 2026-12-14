@@ -11,11 +11,11 @@ Files (`<skill>` = this skill's folder, `<s3d>` = `<skill>/../video-3d`):
 - `assets/engine2d.html`: a deterministic Canvas 2D + DOM engine with the look, drawing helpers (`box`, `dot`, `text`, `arrow`, `ring`, `fmt`), a 2D camera, the caption system, title and end cards, and a small demo scene to replace. No dependencies.
 - From `<s3d>/scripts/`: `render.py` (stills and parallel render), `audio.py` (music and sound effects from cues) and `tts.py` (narration). The 2D engine keeps the same `renderAt(t)`, `READY` and `CUES` contract, so they work unchanged.
 
-Inputs: as `video-3d` (niche, topic, script language, voice, env file path for paid voices).
+Inputs: as `video-3d` (niche, topic, script language, voice, connector or env file path for paid voices).
 
 ## 1. Script, story and captions
 
-Follow `<s3d>/SKILL.md` section 1 exactly: the concept choice, the niche chip and end card, the story arc table, caption rules and `narration.json`. With a voice, render the narration first (`video-3d` section 4a) and time captions, camera and events from `out/narration.timing.json`. Replace "3D object" with a flat shape: a phone is a rounded panel, a user is a dot with a name label, data is a row of boxes.
+Follow `<s3d>/SKILL.md` section 1 exactly: the concept choice, the niche chip and end card, the story arc table, caption rules and `narration.json`. With a voice, render the narration first (`video-3d` section 4a) and time captions, camera and events from `out/narration.timing.json`. Replace "3D object" with a flat shape: a phone is a rounded panel, a user is a dot, data is a row of boxes.
 
 ## 2. 2D style bible (do not drift)
 

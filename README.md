@@ -52,7 +52,7 @@ Then run `/shorts-master:setup`.
 - For rendering: Python 3 with `playwright` (and its Chromium) and `numpy`, plus `ffmpeg`. The 3D engine also needs Node (`npm i three`).
 - A voice:
   - **Kokoro**: free; no key. It installs from pip and downloads its model (~120 MB) on first use.
-  - **Sarvam** (Indian languages) or **ElevenLabs**: an API key in an env file on your computer, as `SARVAM_API_KEY` or `ELEVENLABS_API_KEY` (plus `ELEVENLABS_VOICE_ID`). Setup never asks you to paste a key into the chat.
+  - **Sarvam** (Indian languages) or **ElevenLabs**: a working connector (ElevenLabs MCP, sarvam-mcp) added in Claude, checked first; otherwise an API key in an env file on your computer, as `SARVAM_API_KEY` or `ELEVENLABS_API_KEY` (plus `ELEVENLABS_VOICE_ID`). Setup never asks you to paste a key into the chat.
 
 ## Repository layout
 

@@ -18,4 +18,4 @@ Used by the pipeline, or on their own for a one-off video:
 - The Composio connector, with Instagram (Business/Creator account), YouTube and/or X connected.
 - Voice:
   - Kokoro: nothing. It installs from pip and downloads its model from GitHub on first use.
-  - Sarvam or ElevenLabs: an env file in a folder on your computer with `SARVAM_API_KEY` (optionally `SARVAM_API_KEY_2`, `_3`) or `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`. Runs then need that computer on with the Claude desktop app open.
+  - Sarvam or ElevenLabs: a working connector (ElevenLabs MCP, sarvam-mcp) added in Claude, or else an env file in a folder on your computer with `SARVAM_API_KEY` (optionally `SARVAM_API_KEY_2`, `_3`) or `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`. Runs then need that computer on with the Claude desktop app open.
