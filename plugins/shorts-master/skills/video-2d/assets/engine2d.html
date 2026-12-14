@@ -17,11 +17,11 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 50%,transparent 55%,rgba(0,0,0,.6) 100%)}
 #endscrim{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 90% 45% at 50% 38%,rgba(16,17,19,.94),rgba(16,17,19,.6))}
 #chip{position:absolute;top:96px;left:0;right:0;text-align:center}
-#chip span{display:inline-block;font:700 26px 'Inter Display';letter-spacing:.22em;color:var(--muted);padding:12px 26px;border:2px solid rgba(94,240,255,.35);border-radius:40px;background:rgba(8,14,26,.55)}
+#chip span{display:inline-block;font:700 26px 'Inter Display','Inter',sans-serif;letter-spacing:.22em;color:var(--muted);padding:12px 26px;border:2px solid rgba(94,240,255,.35);border-radius:40px;background:rgba(8,14,26,.55)}
 #bar{position:absolute;top:0;left:0;height:7px;background:linear-gradient(90deg,var(--cyan),var(--amber))}
 .card{position:absolute;left:0;right:0;text-align:center}
-.card .t{font:900 124px 'Inter Display';white-space:nowrap}
-.card .s{font:700 46px 'Inter Display';color:var(--muted);margin-top:10px}
+.card .t{font:900 124px 'Inter Display','Inter',sans-serif;white-space:nowrap}
+.card .s{font:700 46px 'Inter Display','Inter',sans-serif;color:var(--muted);margin-top:10px}
 </style>
 </head><body>
 <canvas id="c" width="1080" height="1920"></canvas>
@@ -29,7 +29,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 <div id="chip"><span>NICHE LABEL</span></div>
 <!-- TITLE / END CARD TEXT: edit per video -->
 <div id="title" class="card" style="top:300px"><div class="t">CONCEPT NAME</div><div class="s">one-line definition</div></div>
-<div id="end" class="card" style="top:560px"><div class="t">CONCEPT NAME</div><div class="s" style="font:800 74px 'Inter Display';color:#fff;margin-top:30px">A punchy <span class="cy">two-part</span> <span class="hl">tagline.</span></div><div class="s" style="font:600 40px 'Inter Display';margin-top:640px">Follow for more NICHE</div></div>
+<div id="end" class="card" style="top:560px"><div class="t">CONCEPT NAME</div><div class="s" style="font:800 74px 'Inter Display','Inter',sans-serif;color:#fff;margin-top:30px">A punchy <span class="cy">two-part</span> <span class="hl">tagline.</span></div><div class="s" style="font:600 40px 'Inter Display','Inter',sans-serif;margin-top:640px">Follow for more NICHE</div></div>
 </div>
 <script>
 (async()=>{
