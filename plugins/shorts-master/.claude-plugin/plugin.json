@@ -1,6 +1,6 @@
 {
   "name": "shorts-master",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Daily animated explainer shorts on autopilot: pick a niche and voice (Sarvam, ElevenLabs or Kokoro), track topics in a Sheet, and post to Instagram, YouTube and X through Composio on a schedule.",
   "author": { "name": "Shri" },
   "keywords": ["shorts", "reels", "video", "tts", "composio", "automation"]
