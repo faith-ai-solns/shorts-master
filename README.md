@@ -19,7 +19,6 @@ Both videos below were made by the plugin on the same topic: *Venus: a day longe
 
 In Claude Code:
 
-
 ```
 /plugin marketplace add faith-ai-solns/shorts-master
 /plugin install shorts-master@shorts-master
