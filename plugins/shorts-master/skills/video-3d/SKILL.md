@@ -103,7 +103,7 @@ Render it: `python3 <skill>/scripts/tts.py out/narration.json out/narration.wav 
 
 The script never prints key values. It exits non-zero if any line overruns its slot by more than 0.15 s and names the lines: shorten those lines, or raise `--pace` (≤ 1.2), and run it again. Never cut a line mid-sentence to make it fit.
 
-If the provider's host is refused by the network (a proxy 403 on `api.sarvam.ai` or `api.elevenlabs.io`), say so and use Kokoro for this video rather than posting a silent one.
+The network allowlist must include the provider's hosts (ElevenLabs: `elevenlabs.io`, `api.elevenlabs.io`; Sarvam: `api.sarvam.ai`). If the host is still refused (a proxy 403), say which host to add and use Kokoro for this video rather than posting a silent one.
 
 ## 5. Pitfalls already hit (check these in the stills)
 
