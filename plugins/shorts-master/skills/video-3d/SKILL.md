@@ -13,7 +13,7 @@ Files in this skill (`<skill>` = this skill's folder):
 - `scripts/audio.py`: builds a music bed and sound effects from a cue JSON. It needs no samples and no network.
 - `scripts/tts.py`: voices the whole script in one take with Sarvam, ElevenLabs or Kokoro, and writes when each line starts and ends.
 
-Inputs (from the caller, or ask): **niche** (e.g. "System Design"), **topic**, **script language** (e.g. casual Hinglish; on-screen text stays English unless told otherwise), **voice** (`sarvam`, `elevenlabs`, `kokoro` or none) and, for the paid voices, the **path of the env file** holding the key.
+Inputs (from the caller, or ask): **niche** (e.g. "System Design"), **topic**, **script language** (e.g. casual Hinglish; on-screen text stays English unless told otherwise), **voice** (`sarvam`, `elevenlabs`, `kokoro` or none) and, for the paid voices, a working voice connector or else the **path of the env file** holding the key.
 
 ## 1. Pick the concept and write the script first
 
@@ -25,7 +25,7 @@ Story arc. Every video follows these beats; adjust the timings to fit:
 
 | Beat | Time | Content |
 |---|---|---|
-| Hook | 0-5 s | A named person (Riya, Arjun, Maya…) hits a concrete, everyday problem on a 3D object: a phone, a checkout or a feed. |
+| Hook | 0-5 s | A person hits a concrete, everyday problem on a 3D object: a phone, a checkout or a feed. |
 | Problem | 5-11 s | The camera pulls out to reveal the scale (a big counter like `1,000,000,000`), with a red "pain" signal: a scan ring, a latency or cost line. |
 | Turn | 11-15 s | A "What if…?" question. Problem objects morph into the solution's structure. Title card with the concept name and a one-line definition. |
 | Mechanism | 15-27 s | Two to three concrete steps on the 3D structure: beams, flips, hops. Use real example values (names, keys, numbers). |
@@ -94,7 +94,7 @@ Give each new event a matching sound cue (blip, whoosh, boom, ding, ticks).
 
 Write `out/narration.json` once the script is final, before any scene work:
 ```json
-{"lang": "hi-IN", "start": 0.4, "gap": 0.5, "lines": [{"text": "Riya ka phone hang ho gaya."}, {"text": "..."}]}
+{"lang": "hi-IN", "start": 0.4, "gap": 0.5, "lines": [{"text": "Mera phone hang ho gaya."}, {"text": "..."}]}
 ```
 One line per caption, in order, each a whole sentence ending in `.`, `?` or `!`. `start` is the silence before the first word; `gap` is the pause asked for between lines (raise it to 0.7 if alignment fails). `lang` is a BCP-47 code (`hi-IN`, `en-IN`, `en-US`…). For Hinglish, write Hindi words in Latin script for Kokoro and ElevenLabs; for Sarvam, write them in Devanagari, which it pronounces better.
 
@@ -108,7 +108,9 @@ Render it: `python3 <skill>/scripts/tts.py out/narration.json out/narration.wav 
 
 The script never prints key values.
 
-The network allowlist must include the provider's hosts (ElevenLabs: `elevenlabs.io`, `api.elevenlabs.io`; Sarvam: `api.sarvam.ai`). If the host is still refused (a proxy 403), say which host to add and use Kokoro for this video rather than posting a silent one.
+Voice connector (ElevenLabs MCP, sarvam-mcp) instead of a key: run with `--print-text` to get the one-take text (with the provider's pauses), voice it in ONE connector call, save the audio, then run again with `--take <audio file>` in place of `--env`. Alignment and timing work the same.
+
+With an env file, the network allowlist must include the provider's hosts (ElevenLabs: `elevenlabs.io`, `api.elevenlabs.io`; Sarvam: `api.sarvam.ai`). If the host is still refused (a proxy 403), say which host to add and use Kokoro for this video rather than posting a silent one.
 
 ## 5. Pitfalls already hit (check these in the stills)
 

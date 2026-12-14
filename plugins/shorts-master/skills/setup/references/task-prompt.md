@@ -1,6 +1,6 @@
 # Scheduled task prompt template
 
-Fill every `{{…}}` and send the text below the line as the task's prompt. Drop the "Voice key" line for Kokoro. `{{voice_hosts}}`: ElevenLabs = `elevenlabs.io, api.elevenlabs.io`; Sarvam = `api.sarvam.ai`. Keep the first line exactly: `edit` finds pipeline tasks by it, and reads the settings back from the `Settings:` list, so keep each setting on its own `- Name: value` line.
+Fill every `{{…}}` and send the text below the line as the task's prompt. Drop the "Voice key" line for Kokoro. If setup found a working voice connector, write the "Voice key" line as: `- Voice key: connector {{connector_name}}. Get the one-take text with tts.py --print-text, voice it in one call through the connector, save the audio, and pass it to tts.py with --take. If the connector fails, {{fallback}}.` where `{{fallback}}` is the env file sentence below (if setup also recorded one) or "use Kokoro and say so in the report". `{{voice_hosts}}`: ElevenLabs = `elevenlabs.io, api.elevenlabs.io`; Sarvam = `api.sarvam.ai`. Keep the first line exactly: `edit` finds pipeline tasks by it, and reads the settings back from the `Settings:` list, so keep each setting on its own `- Name: value` line.
 
 ---
 

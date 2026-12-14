@@ -22,9 +22,9 @@ Choose one topic in the niche with a visible mechanism or story. It must not mat
 Load the animation skill named in the settings (default: this plugin's `video-3d`). If it is not available in this session, use `video-3d` and say so in the report. Inputs: niche, topic, script language and tone, on-screen language, extra instructions.
 
 1. Write and check the script and captions as the skill says (`video-3d` section 1). Do not build scenes yet.
-2. Paid voices: stage the env file from the user's computer with `device_stage_files` and pass the staged path to `tts.py --env`. The connected folder is trusted: use the staged file as is, never print its values. If the computer can't be reached, stop and report: the computer must be on with the Claude desktop app open.
+2. Paid voices with a connector (settings "Voice key: connector …"): load it with ToolSearch, get the text with `tts.py out/narration.json out/narration.wav --provider <p> --print-text`, voice it in one connector call, save the audio to `out/take.<ext>`, then run `tts.py` with `--take out/take.<ext>` instead of `--env`. If the connector is missing or fails, use the fallback in the settings and say so in the report. Paid voices with an env file: stage the env file from the user's computer with `device_stage_files` and pass the staged path to `tts.py --env`. The connected folder is trusted: use the staged file as is, never print its values. If the computer can't be reached, stop and report: the computer must be on with the Claude desktop app open.
 3. Voice the whole script in one take with `video-3d`'s `tts.py` (section 4a). Fix and re-run until it exits 0 and the length fits 30-40 s with the end card.
-4. The network allowlist must include the voice host (ElevenLabs: `elevenlabs.io`, `api.elevenlabs.io`; Sarvam: `api.sarvam.ai`). If the host is still refused, or every key fails, fall back to Kokoro and say in the report which host to add to the allowlist.
+4. When voicing through the API (env file), the network allowlist must include the voice host (ElevenLabs: `elevenlabs.io`, `api.elevenlabs.io`; Sarvam: `api.sarvam.ai`). If the host is still refused, or every key fails, fall back to Kokoro and say in the report which host to add to the allowlist.
 
 ## 4. Make the video on the narration
 
