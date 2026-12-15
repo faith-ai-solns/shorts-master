@@ -16,7 +16,7 @@ Changes an existing pipeline in place. Never creates a second task for the same 
 
 ## 2. Read the current settings
 
-Parse the `Settings:` list of the prompt (`- Name: value` lines): niche, script language and tone, on-screen language, narration language code, animation style and skill, voice, voice key env file, platforms, extra instructions (missing in older tasks: treat as "None"), schedule, tracker Sheet. Take the cron, time zone, enabled state and approval setting from the task itself, not the prompt.
+Parse the `Settings:` list of the prompt (`- Name: value` lines): niche, script language and tone, on-screen language, narration language code, animation style and skill, voice, voice key (`connector <name>` with its fallback, or an env file path), platforms, extra instructions (missing in older tasks: treat as "None"), schedule, tracker Sheet. Take the cron, time zone, enabled state and approval setting from the task itself, not the prompt.
 
 Show them in one short block. A legacy task: say it uses old skill names and will be upgraded on save (step 5 does this with no further change).
 
@@ -29,7 +29,7 @@ Then ask only for the new values of the chosen settings, with the same options a
 ## 4. Check each change before saving
 
 Apply the same rules as `setup`; reuse its steps, don't repeat them:
-- **Voice or language**: check the language fits the voice (setup step 1). A switch to Sarvam or ElevenLabs needs the voice key check (setup step 2: connector first, env file only if none works); a switch to Kokoro drops the env file line and the local-device requirement.
+- **Voice or language**: check the language fits the voice (setup step 1). A switch to Sarvam or ElevenLabs needs the voice key check (setup step 2: connector first, env file only if none works); a switch to Kokoro drops the voice key line and the local-device requirement. Keeping the same paid voice: re-run the connector test only if the user asks to change the key source or the connector is gone.
 - **Platforms added**: connect them through Composio (setup step 4) and wait until each is active. Add the missing `<Platform> Vid ID` column to the tracker with the user's yes. A removed platform keeps its column and its past IDs.
 - **Niche**: ask whether to keep the same tracker (topics from both niches mix in one Title list) or start a new one (setup step 3). Rename the task to `<New niche> Shorts Daily Poster`.
 - **Animation skill**: it must be listed in this session; if not, say so and ask again.
@@ -46,4 +46,4 @@ Apply the same rules as `setup`; reuse its steps, don't repeat them:
 
 ## 6. Report
 
-One short message: what changed (old → new), the next run time, and anything left for the user (a sign-in link, an env file line to add, approval in the task's settings). Offer a test run now only when the change touched voice, platforms or animation.
+One short message: what changed (old → new), the next run time, and anything left for the user (a sign-in link, an env file line to add, a voice connector to add in Claude, approval in the task's settings). Offer a test run now only when the change touched voice, platforms or animation.

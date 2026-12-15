@@ -2,6 +2,8 @@
 
 A Claude Code plugin that runs an animated-shorts channel for you. Each day it picks a new topic in your niche, makes a 30-40 s vertical (9:16) explainer video with captions, music and narration, posts it to Instagram, YouTube and X, and logs it in a tracker Sheet. Later it reports how the posts are doing.
 
+![Shorts Master launch](assets/shorts-master-launch.gif)
+
 ## Demo
 
 Both videos below were made by the plugin on the same topic: *Venus: a day longer than its year*.
